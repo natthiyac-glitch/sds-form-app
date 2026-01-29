@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจัดการข้อมูลเคมีภัณฑ์ สอ.1 (DIW)</title>
+    
+    <!-- Libraries -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        @media print {
+            @page { margin: 0; size: auto; }
+            body { background: white; -webkit-print-color-adjust: exact; margin: 0; }
+            .print-hidden { display: none !important; }
+            .print-container { width: 100% !important; max-width: none !important; padding: 20px !important; margin: 0 !important; box-shadow: none !important; }
+            .break-inside-avoid { break-inside: avoid; }
+            td, th { border-color: #000 !important; }
+            textarea { resize: none; border: none; padding: 0; }
+            input { border: none; padding: 0; }
+            @page { margin-top: 0; margin-bottom: 0; }
+        }
+        /* Custom Scrollbar & Inputs */
+        textarea { resize: vertical; min-height: 42px; }
+        .input-std { transition: all 0.2s; }
+        .input-std:focus { ring: 2px; ring-color: #3b82f6; border-color: #3b82f6; outline: none; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900 font-sans">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // ----------------------- 1. Helper Components -----------------------
+        const Icon = ({ name, size = 16, className = "" }) => {
+            const iconRef = useRef(null);
+            useEffect(() => {
+                if (window.lucide) {
+                    lucide.createIcons({
+                        root: iconRef.current,
+                        nameAttr: 'data-lucide',
+                        attrs: { width: size, height: size, class: className }
+                    });
+                }
+            }, [name, size, className]);
+            return <i ref={iconRef} data-lucide={name}></i>;
+        };
+
+        const SectionTitle = ({ number, title }) => (
+            <div className="flex items-center space-x-3 border-b-2 border-blue-900 pb-2 mb-6 mt-10 print-hidden">
+                <div className="bg-blue-900 text-white w-8 h-8 flex items-center justify-center rounded-full font-bold text-lg shadow-sm">
+                    {number}
+                </div>
+                <h3 className="text-xl font-bold text-blue-900">{title}</h3>
+            </div>
+        );
+
+        const InputGroup = ({ label, field, value, onChange, placeholder = '', type = 'text', className = "", options = [], rows = 3 }) => {
+            return (
+                <div className={className}>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{label}</label>
+                    {type === 'textarea' ? (
+                        <textarea className="w-full p-2.5 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition bg-white"
+                            rows={rows} value={value || ''} onChange={(e) => onChange(field, e.target.value)} placeholder={placeholder} />
+                    ) : type === 'select' ? (
+                        <select className="w-full p-2.5 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 outline-none transition bg-white"
+                            value={value || ''} onChange={(e) => onChange(field, e.target.value)}>
+                            <option value="">-- กรุณาเลือก --</option>
+                            {options.map((opt, idx) => <option key={idx} value={opt}>{opt}</option>)}
+                        </select>
+                    ) : (
+                        <input type={type} className="w-full p-2.5 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 outline-none transition bg-white"
+                            value={value || ''} onChange={(e) => onChange(field, e.target.value)} placeholder={placeholder} />
+                    )}
+                </div>
+            );
+        };
+
+        const NFPAInput = ({ formData, handleChange }) => (
+            <div className="flex flex-col items-center p-6 bg-gray-50 rounded border border-gray-200 shadow-sm">
+                <h4 className="font-bold text-gray-700 mb-6">16.1 สัญลักษณ์ NFPA (0-4)</h4>
+                <div className="relative w-32 h-32 transform rotate-45 border border-gray-300 shadow-sm bg-white overflow-hidden">
+                    <div className="absolute top-0 left-0 w-16 h-16 bg-red-500 flex items-center justify-center border border-white/20">
+                        <input type="text" maxLength="1" className="w-full h-full bg-transparent text-center text-white font-bold text-2xl outline-none transform -rotate-45"
+                            value={formData.nfpaFlammability || ''} onChange={(e) => handleChange('nfpaFlammability', e.target.value)} placeholder="F" />
+                    </div>
+                    <div className="absolute top-0 right-0 w-16 h-16 bg-yellow-400 flex items-center justify-center border border-white/20">
+                        <input type="text" maxLength="1" className="w-full h-full bg-transparent text-center text-black font-bold text-2xl outline-none transform -rotate-45"
+                            value={formData.nfpaReactivity || ''} onChange={(e) => handleChange('nfpaReactivity', e.target.value)} placeholder="R" />
+                    </div>
+                    <div className="absolute bottom-0 left-0 w-16 h-16 bg-blue-500 flex items-center justify-center border border-white/20">
+                        <input type="text" maxLength="1" className="w-full h-full bg-transparent text-center text-white font-bold text-2xl outline-none transform -rotate-45"
+                            value={formData.nfpaHealth || ''} onChange={(e) => handleChange('nfpaHealth', e.target.value)} placeholder="H" />
+                    </div>
+                    <div className="absolute bottom-0 right-0 w-16 h-16 bg-white flex items-center justify-center border border-gray-200">
+                        <input type="text" maxLength="4" className="w-full h-full bg-transparent text-center text-black font-bold text-lg outline-none transform -rotate-45"
+                            value={formData.nfpaSpecial || ''} onChange={(e) => handleChange('nfpaSpecial', e.target.value)} placeholder="Sp" />
+                    </div>
+                </div>
+                <p className="text-xs text-gray-500 mt-8">กรอกตัวเลข/อักษรลงในช่องสี</p>
+            </div>
+        );
+
+        // ----------------------- 2. Print View Component -----------------------
+        const PrintView = ({ formData, printMode }) => (
+            <div className="bg-white p-10 max-w-[210mm] mx-auto min-h-screen text-black print-container text-sm leading-relaxed">
+                <div className="text-center mb-8 border-b-2 border-black pb-4">
+                    <h1 className="text-2xl font-bold">แบบบัญชีรายชื่อสารเคมีอันตรายและรายละเอียดข้อมูลความปลอดภัยของสารเคมีอันตราย</h1>
+                    {printMode === 'partial' && <div className="text-sm font-bold text-gray-600 mt-1">(เอกสารแนบ หัวข้อที่ 4-16)</div>}
+                    <p className="text-xs text-gray-500 mt-2">
+                        ข้อมูลอัปเดตล่าสุด: {formData.lastUpdated ? new Date(formData.lastUpdated).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'}
+                    </p>
+                </div>
+
+                {printMode === 'full' && (
+                    <React.Fragment>
+                        {/* Section 1 */}
+                        <div className="mb-6 break-inside-avoid">
+                            <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">1. ข้อมูลเกี่ยวกับสารเคมีอันตราย (Identification)</h2>
+                            <div className="border border-black p-4">
+                                <table className="w-full">
+                                    <tbody>
+                                        <tr>
+                                            <td className="font-bold w-1/4 align-top py-1">1.1 ชื่อทางการค้า:</td><td className="w-1/4 align-top">{formData.tradeName}</td>
+                                            <td className="font-bold w-1/4 align-top">ชื่อสารเคมี:</td><td className="w-1/4 align-top">{formData.chemicalName}</td>
+                                        </tr>
+                                        <tr>
+                                            <td className="font-bold align-top py-1">ชื่ออื่นๆ:</td><td className="align-top">{formData.synonyms}</td>
+                                            <td className="font-bold align-top">สูตรเคมี:</td><td className="align-top">{formData.formula}</td>
+                                        </tr>
+                                        <tr><td className="font-bold align-top py-1">CAS No.:</td><td colSpan="3" className="align-top">{formData.casNo}</td></tr>
+                                        <tr><td colSpan="4" className="h-2"></td></tr>
+                                        <tr>
+                                            <td className="font-bold align-top py-1">1.2 ผู้ผลิต:</td>
+                                            <td colSpan="3">
+                                                {formData.manufacturer}<br/>
+                                                {formData.addressNo} {formData.moo && `หมู่ ${formData.moo}`} {formData.road && `ถ.${formData.road}`} {formData.subDistrict} {formData.district} {formData.province} {formData.zip}<br/>
+                                                โทร: {formData.phone} Fax: {formData.fax} Email: {formData.email}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td className="font-bold align-top py-1 text-red-600">ฉุกเฉิน:</td>
+                                            <td colSpan="3" className="font-bold text-red-600">{formData.emergencyPhone}</td>
+                                        </tr>
+                                        <tr><td colSpan="4" className="h-2 border-t border-dotted border-gray-400 mt-2 pt-2"></td></tr>
+                                        <tr>
+                                            <td className="font-bold align-top py-1">1.3 แนะนำ/จำกัด:</td>
+                                            <td colSpan="3" className="whitespace-pre-wrap">{formData.recommendations}</td>
+                                        </tr>
+                                        <tr>
+                                            <td className="font-bold align-top py-1">1.4 การใช้ประโยชน์:</td>
+                                            <td colSpan="3">{formData.usage}</td>
+                                        </tr>
+                                        <tr>
+                                            <td className="font-bold align-top py-1">ปริมาณสูงสุด:</td>
+                                            <td colSpan="3">{formData.maxQuantity} {formData.unit}</td>
+                                        </tr>
+                                        <tr>
+                                            <td className="font-bold align-top py-1">1.5 อื่นๆ:</td>
+                                            <td colSpan="3" className="whitespace-pre-wrap">{formData.others1}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {/* Section 2 */}
+                        <div className="mb-6 break-inside-avoid">
+                            <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">2. การบ่งชี้ความเป็นอันตราย (Hazard Identification)</h2>
+                            <div className="border border-black p-4">
+                                <div className="grid grid-cols-4 gap-4 mb-4">
+                                    <div className="col-span-3 space-y-2">
+                                        <p><span className="font-bold">2.1.1 กายภาพ:</span> <span className="whitespace-pre-wrap">{formData.physHazards}</span></p>
+                                        <p><span className="font-bold">2.1.2 สุขภาพ:</span> <span className="whitespace-pre-wrap">{formData.healthHazards}</span></p>
+                                        <p><span className="font-bold">2.1.3 สิ่งแวดล้อม:</span> <span className="whitespace-pre-wrap">{formData.envHazards}</span></p>
+                                        <p><span className="font-bold">2.1.4 อื่นๆ:</span> <span className="whitespace-pre-wrap">{formData.otherHazards}</span></p>
+                                    </div>
+                                    <div className="col-span-1 flex flex-wrap gap-2 justify-center items-start content-start">
+                                        {formData.hazardPictograms && formData.hazardPictograms.map((img, i) => (
+                                            <img key={i} src={img} className="w-16 h-16 object-contain border p-1" alt="Haz" />
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="border-t border-gray-300 pt-3 space-y-2">
+                                    <p><span className="font-bold text-red-600">2.2.1 คำสัญญาณ:</span> {formData.signalWord}</p>
+                                    <p><span className="font-bold">2.2.2 ข้อความแสดงความอันตราย:</span> <span className="whitespace-pre-wrap">{formData.hazardStatements}</span></p>
+                                    <p><span className="font-bold">2.2.3 ข้อควรระวัง:</span> <span className="whitespace-pre-wrap">{formData.precautionaryStatements}</span></p>
+                                    <p><span className="font-bold">2.3 อื่นๆ:</span> <span className="whitespace-pre-wrap">{formData.others2}</span></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Section 3 */}
+                        <div className="mb-6 break-inside-avoid">
+                            <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">3. องค์ประกอบและข้อมูลเกี่ยวกับส่วนผสม</h2>
+                            <div className="border border-black p-4 whitespace-pre-wrap min-h-[50px]">{formData.composition || "-"}</div>
+                        </div>
+                    </React.Fragment>
+                )}
+
+                {/* Section 4 */}
+                <div className="mb-6 break-inside-avoid">
+                    <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">4. มาตรการปฐมพยาบาล</h2>
+                    <div className="border border-black p-4 space-y-2">
+                        <p><span className="font-bold">4.1 ทางหายใจ:</span> <span className="whitespace-pre-wrap">{formData.firstAidInhalation}</span></p>
+                        <p><span className="font-bold">4.2 สัมผัสดวงตา:</span> <span className="whitespace-pre-wrap">{formData.firstAidEye}</span></p>
+                        <p><span className="font-bold">4.3 ทางผิวหนัง:</span> <span className="whitespace-pre-wrap">{formData.firstAidSkin}</span></p>
+                        <p><span className="font-bold">4.4 ทางกลืนกิน:</span> <span className="whitespace-pre-wrap">{formData.firstAidIngestion}</span></p>
+                        <p><span className="font-bold">4.5 อื่นๆ:</span> <span className="whitespace-pre-wrap">{formData.others4}</span></p>
+                    </div>
+                </div>
+
+                {/* Section 5 */}
+                <div className="mb-6 break-inside-avoid">
+                    <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">5. มาตรการผจญเพลิง</h2>
+                    <div className="border border-black p-4 space-y-2">
+                        <p><span className="font-bold">5.1 สารดับเพลิงที่เหมาะสม:</span> {formData.extinguishMediaSuitable}</p>
+                        <p><span className="font-bold">5.2 สารดับเพลิงที่ไม่เหมาะสม:</span> {formData.extinguishMediaUnsuitable}</p>
+                        <p><span className="font-bold">5.3 อันตรายเฉพาะจากสารเคมี:</span> <span className="whitespace-pre-wrap">{formData.specificHazards}</span></p>
+                        <p><span className="font-bold">5.4 อุปกรณ์พิเศษนักผจญเพลิง:</span> <span className="whitespace-pre-wrap">{formData.protectiveEquip}</span></p>
+                        <p><span className="font-bold">5.5 อื่นๆ:</span> {formData.others5}</p>
+                    </div>
+                </div>
+
+                {/* Section 6 */}
+                <div className="mb-6 break-inside-avoid">
+                    <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">6. มาตรการจัดการเมื่อมีการหก รั่วไหล</h2>
+                    <div className="border border-black p-4 space-y-2">
+                        <p><span className="font-bold">6.1 ข้อควรระวังส่วนบุคคล:</span> <span className="whitespace-pre-wrap">{formData.accidentalPersonalPrecautions}</span></p>
+                        <p><span className="font-bold">6.2 วิธีการกักเก็บ/ทำความสะอาด:</span> <span className="whitespace-pre-wrap">{formData.accidentalCleanupMethods}</span></p>
+                        <p><span className="font-bold">6.3 ข้อควรระวังสิ่งแวดล้อม:</span> <span className="whitespace-pre-wrap">{formData.accidentalEnvPrecautions}</span></p>
+                        <p><span className="font-bold">6.4 อื่นๆ:</span> {formData.accidentalOthers}</p>
+                    </div>
+                </div>
+
+                {/* Section 7 */}
+                <div className="mb-6 break-inside-avoid">
+                    <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">7. การขนส่ง เคลื่อนย้าย การใช้ และจัดเก็บ</h2>
+                    <div className="border border-black p-4 space-y-2">
+                        <p><span className="font-bold">7.1 ข้อควรระวังและหลีกเลี่ยง:</span> <span className="whitespace-pre-wrap">{formData.handlingPrecautions}</span></p>
+                        <p><span className="font-bold">7.2 วิธีการจัดเก็บอย่างปลอดภัย:</span> <span className="whitespace-pre-wrap">{formData.storageConditions}</span></p>
+                        <p><span className="font-bold">7.3 อื่นๆ:</span> {formData.handlingOthers}</p>
+                    </div>
+                </div>
+
+                {/* Section 8 */}
+                <div className="mb-6 break-inside-avoid">
+                    <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">8. การควบคุมการรับสัมผัสและการป้องกันส่วนบุคคล</h2>
+                    <div className="border border-black p-4 space-y-2">
+                        <div className="mb-2 pb-2 border-b border-gray-300">
+                            <span className="font-bold">8.1 ค่าขีดจำกัดความเข้มข้น:</span><br/>
+                            OSHA: {formData.exposureOSHA} | NIOSH: {formData.exposureNIOSH} | ACGIH: {formData.exposureACGIH} | อื่นๆ: {formData.exposureOtherLimits}
+                        </div>
+                        <p><span className="font-bold">8.2 การควบคุมทางวิศวกรรม:</span> <span className="whitespace-pre-wrap">{formData.engineeringControls}</span></p>
+                        <p><span className="font-bold">8.3 PPE:</span> ทางเดินหายใจ: {formData.ppeRespiratory} | ตา: {formData.ppeEye} | ผิวหนัง: {formData.ppeSkin}</p>
+                        <p><span className="font-bold">8.4 อื่นๆ:</span> {formData.ppeOthers}</p>
+                    </div>
+                </div>
+
+                {/* Section 9 */}
+                <div className="mb-6 break-inside-avoid">
+                    <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">9. คุณสมบัติทางกายภาพและทางเคมี</h2>
+                    <div className="border border-black p-4 grid grid-cols-2 md:grid-cols-4 gap-y-2 gap-x-4">
+                        <div><span className="font-bold">9.1 ลักษณะทั่วไป:</span><br/>{formData.phyAppearance}</div>
+                        <div><span className="font-bold">9.2 กลิ่น:</span><br/>{formData.phyOdor}</div>
+                        <div><span className="font-bold">9.3 pH:</span><br/>{formData.phyPH}</div>
+                        <div><span className="font-bold">9.4 จุดหลอมเหลว:</span><br/>{formData.phyMeltingPoint}</div>
+                        <div><span className="font-bold">9.5 จุดเดือด:</span><br/>{formData.phyBoilingPoint}</div>
+                        <div><span className="font-bold">9.6 จุดวาบไฟ:</span><br/>{formData.phyFlashPoint}</div>
+                        <div><span className="font-bold">9.7 ระเหย:</span><br/>{formData.phyEvaporationRate}</div>
+                        <div><span className="font-bold">9.8 ไวไฟ:</span><br/>{formData.phyFlammability}</div>
+                        <div><span className="font-bold">9.10 ขีดจำกัด:</span><br/>{formData.phyExplosiveLimits}</div>
+                        <div><span className="font-bold">9.11 ความดันไอ:</span><br/>{formData.phyVaporPressure}</div>
+                        <div><span className="font-bold">9.12 ความหนาแน่นไอ:</span><br/>{formData.phyVaporDensity}</div>
+                        <div><span className="font-bold">9.13 ความหนาแน่น:</span><br/>{formData.phyRelativeDensity}</div>
+                        <div><span className="font-bold">9.14 ความถ่วงจำเพาะ:</span><br/>{formData.phySpecificGravity}</div>
+                        <div><span className="font-bold">9.15 ละลายน้ำ:</span><br/>{formData.phySolubility}</div>
+                        <div><span className="font-bold">9.16 อุณหภูมิละลาย:</span><br/>{formData.phySolubilityTemp}</div>
+                        <div><span className="font-bold">9.17 มวลโมเลกุล:</span><br/>{formData.phyMolecularWeight}</div>
+                        <div className="col-span-2 md:col-span-4 border-t border-dotted mt-1 pt-1"><span className="font-bold">9.18 อื่นๆ:</span> {formData.phyOthers}</div>
+                    </div>
+                </div>
+
+                {/* Section 10 */}
+                <div className="mb-6 break-inside-avoid">
+                    <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">10. ความเสถียรและการไวต่อปฏิกิริยา</h2>
+                    <div className="border border-black p-4 space-y-2">
+                        <p><span className="font-bold">10.1 ความเสถียร:</span> <span className="whitespace-pre-wrap">{formData.stabilityChemical}</span></p>
+                        <p><span className="font-bold">10.2 เข้ากันไม่ได้:</span> <span className="whitespace-pre-wrap">{formData.stabilityIncompatible}</span></p>
+                        <p><span className="font-bold">10.3 สภาวะที่ต้องหลีกเลี่ยง:</span> <span className="whitespace-pre-wrap">{formData.stabilityConditions}</span></p>
+                        <p><span className="font-bold">10.4 การสลายตัว:</span> <span className="whitespace-pre-wrap">{formData.stabilityDecomposition}</span></p>
+                        <p><span className="font-bold">10.5 อื่นๆ:</span> {formData.stabilityOthers}</p>
+                    </div>
+                </div>
+
+                {/* Section 11 */}
+                <div className="mb-6 break-inside-avoid">
+                    <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">11. ข้อมูลด้านพิษวิทยา</h2>
+                    <div className="border border-black p-4 space-y-2">
+                        <p><span className="font-bold">11.1 LD50/LC50:</span> ปาก: {formData.toxOral} | ผิว: {formData.toxDermal} | สูดดม: {formData.toxInhalation}</p>
+                        <p><span className="font-bold">11.2 ความเป็นพิษ:</span> <span className="whitespace-pre-wrap">{formData.toxToxicityDesc}</span></p>
+                        <p><span className="font-bold">11.3 ก่อมะเร็ง:</span> <span className="whitespace-pre-wrap">{formData.toxCarcinogen}</span></p>
+                        <p><span className="font-bold">11.4 อื่นๆ:</span> {formData.toxOthers}</p>
+                    </div>
+                </div>
+
+                {/* Section 12 */}
+                <div className="mb-6 break-inside-avoid">
+                    <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">12. ข้อมูลผลกระทบต่อระบบนิเวศน์</h2>
+                    <div className="border border-black p-4 space-y-2">
+                        <p><span className="font-bold">12.1 พิษต่อนิเวศน์:</span> <span className="whitespace-pre-wrap">{formData.ecoToxicity}</span></p>
+                        <p><span className="font-bold">12.2 การตกค้าง:</span> <span className="whitespace-pre-wrap">{formData.ecoPersistence}</span></p>
+                        <p><span className="font-bold">12.3 อื่นๆ:</span> {formData.ecoOthers}</p>
+                    </div>
+                </div>
+
+                {/* Section 13 */}
+                <div className="mb-6 break-inside-avoid">
+                    <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">13. ข้อพิจารณาในการกำจัด</h2>
+                    <div className="border border-black p-4 whitespace-pre-wrap">{formData.disposalMethods}</div>
+                </div>
+
+                {/* Section 14 */}
+                <div className="mb-6 break-inside-avoid">
+                    <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">14. ข้อมูลการขนส่ง</h2>
+                    <div className="border border-black p-4 grid grid-cols-2 gap-4">
+                        <div><span className="font-bold">14.1 UN No.:</span> {formData.transportUN}</div>
+                        <div><span className="font-bold">14.2 ชื่อในการขนส่ง:</span> {formData.transportName}</div>
+                        <div><span className="font-bold">14.3 Class:</span> {formData.transportClass}</div>
+                        <div><span className="font-bold">14.4 Packing Group:</span> {formData.transportPG}</div>
+                        <div className="col-span-2"><span className="font-bold">14.5 ภาชนะขนาดใหญ่:</span> {formData.transportBulk}</div>
+                        <div className="col-span-2"><span className="font-bold">14.6 อื่นๆ:</span> {formData.transportOthers}</div>
+                    </div>
+                </div>
+
+                {/* Section 15 */}
+                <div className="mb-6 break-inside-avoid">
+                    <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">15. ข้อมูลเกี่ยวกับกฎระเบียบ</h2>
+                    <div className="border border-black p-4 space-y-2">
+                        <p><span className="font-bold">15.1 แรงงาน:</span> {formData.regLabor}</p>
+                        <p><span className="font-bold">15.2 อุตสาหกรรม:</span> {formData.regIndustry}</p>
+                        <p><span className="font-bold">15.3 สาธารณสุข:</span> {formData.regHealth}</p>
+                        <p><span className="font-bold">15.4 สิ่งแวดล้อม:</span> {formData.regEnv}</p>
+                        <p><span className="font-bold">15.5 คมนาคม:</span> {formData.regTransport}</p>
+                        <p><span className="font-bold">15.6 อื่นๆ:</span> {formData.regOthers}</p>
+                    </div>
+                </div>
+
+                {/* Section 16 */}
+                <div className="mb-6 break-inside-avoid">
+                    <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">16. ข้อมูลอื่นๆ</h2>
+                    <div className="border border-black p-4 grid grid-cols-4 gap-4">
+                        <div className="col-span-1 flex flex-col items-center justify-center border-r border-gray-300 pr-2">
+                            <div className="font-bold mb-2 text-center">NFPA 704</div>
+                            <div className="relative w-20 h-20 rotate-45 transform scale-90">
+                                <div className="absolute top-0 left-0 w-1/2 h-1/2 bg-red-500 flex items-center justify-center border border-white">
+                                    <div className="transform -rotate-45 text-white font-bold text-lg">{formData.nfpaFlammability}</div>
+                                </div>
+                                <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-yellow-400 flex items-center justify-center border border-white">
+                                    <div className="transform -rotate-45 text-black font-bold text-lg">{formData.nfpaReactivity}</div>
+                                </div>
+                                <div className="absolute bottom-0 left-0 w-1/2 h-1/2 bg-blue-500 flex items-center justify-center border border-white">
+                                    <div className="transform -rotate-45 text-white font-bold text-lg">{formData.nfpaHealth}</div>
+                                </div>
+                                <div className="absolute bottom-0 right-0 w-1/2 h-1/2 bg-white flex items-center justify-center border border-gray-400">
+                                    <div className="transform -rotate-45 text-black font-bold text-xs">{formData.nfpaSpecial}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="col-span-3 pl-2 space-y-2">
+                            <p><span className="font-bold">16.2 แหล่งข้อมูล:</span> <span className="whitespace-pre-wrap">{formData.otherSources}</span></p>
+                            <p><span className="font-bold">16.3 อื่นๆ:</span> <span className="whitespace-pre-wrap">{formData.otherRemarks}</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="mt-8 text-xs text-right text-gray-500">
+                    เอกสารสร้างจากระบบจัดการข้อมูล (พิมพ์เมื่อ {new Date().toLocaleDateString('th-TH')})
+                </div>
+            </div>
+        );
+
+        // ----------------------- 3. Main Application -----------------------
+        const App = () => {
+            const initialData = {
+                lastUpdated: null,
+                tradeName: '', chemicalName: '', synonyms: '', formula: '', casNo: '', manufacturer: '', addressNo: '', moo: '', road: '', province: '', district: '', subDistrict: '', zip: '', phone: '', fax: '', emergencyPhone: '', email: '', recommendations: '', usage: '', maxQuantity: '', unit: 'กิโลกรัม', others1: '',
+                physHazards: '', healthHazards: '', envHazards: '', otherHazards: '', signalWord: '', hazardStatements: '', precautionaryStatements: '', hazardPictograms: [], others2: '',
+                composition: '', firstAidInhalation: '', firstAidEye: '', firstAidSkin: '', firstAidIngestion: '', others4: '',
+                extinguishMediaSuitable: '', extinguishMediaUnsuitable: '', specificHazards: '', protectiveEquip: '', others5: '',
+                accidentalPersonalPrecautions: '', accidentalCleanupMethods: '', accidentalEnvPrecautions: '', accidentalOthers: '',
+                handlingPrecautions: '', storageConditions: '', handlingOthers: '',
+                exposureOSHA: '', exposureNIOSH: '', exposureACGIH: '', exposureOtherLimits: '', engineeringControls: '', ppeRespiratory: '', ppeEye: '', ppeSkin: '', ppeOthers: '',
+                phyAppearance: '', phyOdor: '', phyPH: '', phyMeltingPoint: '', phyBoilingPoint: '', phyFlashPoint: '', phyEvaporationRate: '', phyFlammability: '', phyExplosiveLimits: '', phyVaporPressure: '', phyVaporDensity: '', phyRelativeDensity: '', phySpecificGravity: '', phySolubility: '', phySolubilityTemp: '', phyMolecularWeight: '', phyOthers: '',
+                stabilityChemical: '', stabilityIncompatible: '', stabilityAvoidMaterials: '', stabilityConditions: '', stabilityDecomposition: '', stabilityOthers: '',
+                toxOral: '', toxDermal: '', toxInhalation: '', toxToxicityDesc: '', toxCarcinogen: '', toxOthers: '',
+                ecoToxicity: '', ecoPersistence: '', ecoOthers: '', disposalMethods: '',
+                transportUN: '', transportName: '', transportClass: '', transportPG: '', transportBulk: '', transportOthers: '',
+                regLabor: '', regIndustry: '', regHealth: '', regEnv: '', regTransport: '', regOthers: '',
+                nfpaHealth: '', nfpaFlammability: '', nfpaReactivity: '', nfpaSpecial: '', otherSources: '', otherRemarks: ''
+            };
+
+            const [formData, setFormData] = useState(initialData);
+            const [activeTab, setActiveTab] = useState('input');
+            const [printMode, setPrintMode] = useState('full');
+            const fileInputRef = useRef(null);
+            const importFileRef = useRef(null);
+
+            useEffect(() => {
+                const savedData = localStorage.getItem('chemical_sds_data_v6');
+                if (savedData) {
+                    try { setFormData(JSON.parse(savedData)); } catch (e) {}
+                }
+            }, []);
+
+            const handleChange = (field, value) => setFormData(prev => ({ ...prev, [field]: value }));
+
+            const handleImageUpload = (e) => {
+                const file = e.target.files[0];
+                if (file && file.size <= 1024 * 1024) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        const current = formData.hazardPictograms || [];
+                        if (current.length < 9) handleChange('hazardPictograms', [...current, reader.result]);
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    alert('ไฟล์ต้องไม่เกิน 1MB');
+                }
+            };
+
+            const removeImage = (idxToRemove) => {
+                const newImgs = (formData.hazardPictograms || []).filter((_, i) => i !== idxToRemove);
+                handleChange('hazardPictograms', newImgs);
+            };
+
+            const handleSave = () => {
+                const data = { ...formData, lastUpdated: new Date().toISOString() };
+                setFormData(data);
+                localStorage.setItem('chemical_sds_data_v6', JSON.stringify(data));
+                alert('บันทึกข้อมูลใน Browser เรียบร้อย');
+            };
+
+            const handleExportJSON = () => {
+                const blob = new Blob([JSON.stringify(formData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `sds_backup_${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            };
+
+            const handleImport = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        setFormData(JSON.parse(ev.target.result));
+                        alert('นำเข้าข้อมูลสำเร็จ');
+                    } catch (err) { alert('ไฟล์ JSON ไม่ถูกต้อง'); }
+                };
+                reader.readAsText(file);
+            };
+
+            const handlePrint = (mode = 'full') => {
+                setPrintMode(mode);
+                setTimeout(() => {
+                    alert("เมื่อหน้าต่างพิมพ์ปรากฏ ให้เลือก 'Save as PDF' หรือ 'บันทึกเป็น PDF'");
+                    window.print();
+                }, 100);
+            };
+
+            return (
+                <div className="min-h-screen pb-10">
+                    <nav className="bg-blue-900 text-white p-4 shadow-lg print-hidden">
+                        <div className="max-w-6xl mx-auto flex justify-between items-center">
+                            <div className="flex items-center space-x-2">
+                                <Icon name="database" className="text-white" />
+                                <span className="font-bold text-lg">Chemical SDS Manager (สอ.1)</span>
+                            </div>
+                            <div className="flex space-x-2">
+                                <button onClick={() => setActiveTab('input')} className={`px-3 py-2 rounded ${activeTab === 'input' ? 'bg-white text-blue-900 font-bold' : 'hover:bg-blue-800'}`}>กรอกข้อมูล</button>
+                                <button onClick={() => setActiveTab('preview')} className={`px-3 py-2 rounded ${activeTab === 'preview' ? 'bg-white text-blue-900 font-bold' : 'hover:bg-blue-800'}`}>ตัวอย่างเอกสาร</button>
+                            </div>
+                        </div>
+                    </nav>
+
+                    <main className="p-4 md:p-8">
+                        <div className={activeTab === 'input' ? 'print-hidden block' : 'hidden'}>
+                            <div className="max-w-5xl mx-auto mb-4 flex flex-wrap justify-end gap-2">
+                                <input type="file" ref={importFileRef} onChange={handleImport} accept=".json" className="hidden" />
+                                <button onClick={() => importFileRef.current.click()} className="bg-indigo-600 text-white px-3 py-2 rounded flex items-center gap-1 hover:bg-indigo-700 shadow"><Icon name="upload" /> นำเข้า (JSON)</button>
+                                <button onClick={handleExportJSON} className="bg-orange-600 text-white px-3 py-2 rounded flex items-center gap-1 hover:bg-orange-700 shadow"><Icon name="download" /> สำรองข้อมูล (JSON)</button>
+                                <div className="flex rounded shadow overflow-hidden">
+                                    <button onClick={() => handlePrint('full')} className="bg-blue-600 text-white px-3 py-2 flex items-center gap-1 hover:bg-blue-700 border-r border-blue-400 text-sm"><Icon name="file-down" size={16} /> พิมพ์เต็ม (1-16)</button>
+                                    <button onClick={() => handlePrint('partial')} className="bg-blue-700 text-white px-3 py-2 flex items-center gap-1 hover:bg-blue-800 text-sm"><Icon name="paperclip" size={16} /> พิมพ์แนบ (4-16)</button>
+                                </div>
+                                <div className="w-px h-8 bg-gray-300 mx-1"></div>
+                                <button onClick={() => { if(confirm('ต้องการล้างข้อมูล?')) { setFormData(initialData); localStorage.removeItem('chemical_sds_data_v6'); } }} className="bg-white text-red-600 border border-red-200 px-3 py-2 rounded flex items-center gap-1 hover:bg-red-50 shadow"><Icon name="trash-2" /> เริ่มใหม่</button>
+                                <button onClick={handleSave} className="bg-green-600 text-white px-3 py-2 rounded flex items-center gap-1 hover:bg-green-700 shadow"><Icon name="save" /> บันทึก (Browser)</button>
+                            </div>
+
+                            <div className="bg-white p-8 rounded shadow-lg max-w-5xl mx-auto">
+                                <div className="text-center mb-8 border-b pb-4">
+                                    <h2 className="text-2xl font-bold text-gray-800">แบบบัญชีรายชื่อสารเคมีอันตราย</h2>
+                                    <p className="text-gray-500">และรายละเอียดข้อมูลความปลอดภัยของสารเคมีอันตราย (SDS)</p>
+                                </div>
+
+                                {/* 1. Identification */}
+                                <SectionTitle number="1" title="ข้อมูลเกี่ยวกับสารเคมีอันตราย (Identification)" />
+                                <h4 className="font-bold text-gray-700 mb-2">1.1 ข้อมูลผลิตภัณฑ์</h4>
+                                <div className="grid grid-cols-2 gap-4 mb-4">
+                                    <InputGroup label="ชื่อทางการค้า (Trade Name)" field="tradeName" value={formData.tradeName} onChange={handleChange} />
+                                    <InputGroup label="ชื่อสารเคมี (Chemical Name)" field="chemicalName" value={formData.chemicalName} onChange={handleChange} />
+                                    <InputGroup label="ชื่ออื่นๆ (Synonyms)" field="synonyms" value={formData.synonyms} onChange={handleChange} />
+                                    <InputGroup label="สูตรเคมี" field="formula" value={formData.formula} onChange={handleChange} />
+                                    <div className="col-span-2">
+                                        <InputGroup label="CAS No." field="casNo" value={formData.casNo} onChange={handleChange} />
+                                    </div>
+                                </div>
+
+                                <h4 className="font-bold text-gray-700 mb-2 mt-6">1.2 ผู้ผลิต/ผู้นำเข้า</h4>
+                                <div className="grid grid-cols-4 gap-4 mb-4">
+                                    <div className="col-span-4"><InputGroup label="ชื่อบริษัทผู้ผลิต/ผู้นำเข้า" field="manufacturer" value={formData.manufacturer} onChange={handleChange} /></div>
+                                    <div className="col-span-4 grid grid-cols-12 gap-4">
+                                        <div className="col-span-3"><InputGroup label="เลขที่" field="addressNo" value={formData.addressNo} onChange={handleChange} /></div>
+                                        <div className="col-span-3"><InputGroup label="หมู่ที่" field="moo" value={formData.moo} onChange={handleChange} /></div>
+                                        <div className="col-span-6"><InputGroup label="ถนน" field="road" value={formData.road} onChange={handleChange} /></div>
+                                    </div>
+                                    <div className="col-span-2"><InputGroup label="แขวง/ตำบล" field="subDistrict" value={formData.subDistrict} onChange={handleChange} /></div>
+                                    <div className="col-span-2"><InputGroup label="เขต/อำเภอ" field="district" value={formData.district} onChange={handleChange} /></div>
+                                    <div className="col-span-2"><InputGroup label="จังหวัด" field="province" value={formData.province} onChange={handleChange} /></div>
+                                    <div className="col-span-2"><InputGroup label="รหัสไปรษณีย์" field="zip" value={formData.zip} onChange={handleChange} /></div>
+                                    <div className="col-span-2"><InputGroup label="โทรศัพท์" field="phone" value={formData.phone} onChange={handleChange} /></div>
+                                    <div className="col-span-2"><InputGroup label="โทรสาร (Fax)" field="fax" value={formData.fax} onChange={handleChange} /></div>
+                                    <div className="col-span-2"><InputGroup label="โทรศัพท์ฉุกเฉิน" field="emergencyPhone" value={formData.emergencyPhone} onChange={handleChange} /></div>
+                                    <div className="col-span-2"><InputGroup label="Email" field="email" value={formData.email} onChange={handleChange} /></div>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <InputGroup label="1.3 ข้อแนะนำและข้อจำกัดในการใช้งาน" field="recommendations" value={formData.recommendations} onChange={handleChange} type="textarea" />
+                                    
+                                    <div className="bg-yellow-50 border border-yellow-200 rounded p-4">
+                                        <h4 className="font-bold text-yellow-800 mb-4">1.4 การครอบครอง</h4>
+                                        <div className="grid grid-cols-1 gap-4">
+                                            <InputGroup label="การใช้ประโยชน์" field="usage" value={formData.usage} onChange={handleChange} placeholder="ระบุการใช้งาน..." />
+                                            <div>
+                                                <label className="block text-sm font-semibold text-gray-700 mb-2">ปริมาณสูงสุดที่ครอบครอง</label>
+                                                <div className="flex gap-2">
+                                                    <input type="number" className="flex-1 p-2.5 border border-gray-300 rounded-md outline-none focus:ring-2 focus:ring-blue-500" value={formData.maxQuantity} onChange={(e) => handleChange('maxQuantity', e.target.value)} placeholder="ระบุตัวเลข" />
+                                                    <select className="w-1/3 p-2.5 border border-gray-300 rounded-md outline-none bg-white" value={formData.unit} onChange={(e) => handleChange('unit', e.target.value)}>
+                                                        <option value="กิโลกรัม">กิโลกรัม</option>
+                                                        <option value="ตัน">ตัน</option>
+                                                        <option value="ลิตร">ลิตร</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <InputGroup label="1.5 ข้อมูลอื่นๆ (Identification)" field="others1" value={formData.others1} onChange={handleChange} type="textarea" />
+                                </div>
+
+                                {/* 2. Hazard Identification */}
+                                <SectionTitle number="2" title="การบ่งชี้ความเป็นอันตราย (Hazard Identification)" />
+                                <div className="space-y-6">
+                                    <InputGroup label="2.1.1 ความเป็นอันตรายทางกายภาพ" field="physHazards" value={formData.physHazards} onChange={handleChange} type="textarea" rows={4} />
+                                    <InputGroup label="2.1.2 ความเป็นอันตรายต่อสุขภาพ" field="healthHazards" value={formData.healthHazards} onChange={handleChange} type="textarea" rows={4} />
+                                    <InputGroup label="2.1.3 ความเป็นอันตรายต่อสิ่งแวดล้อม" field="envHazards" value={formData.envHazards} onChange={handleChange} type="textarea" rows={4} />
+                                    <InputGroup label="2.1.4 ความเป็นอันตรายอื่น" field="otherHazards" value={formData.otherHazards} onChange={handleChange} type="textarea" rows={4} />
+                                    
+                                    <div className="p-4 border rounded bg-gray-50 mt-4">
+                                        <h4 className="font-bold text-gray-700 mb-4">2.2 องค์ประกอบฉลาก</h4>
+                                        <label className="block text-sm font-semibold text-gray-600 mb-2">รูปสัญลักษณ์ (Pictogram) (สูงสุด 9 รูป)</label>
+                                        <div className="flex flex-wrap gap-2 mb-4">
+                                            {formData.hazardPictograms && formData.hazardPictograms.map((img, i) => (
+                                                <div key={i} className="relative group w-24 h-24 border bg-white flex items-center justify-center rounded">
+                                                    <img src={img} className="max-h-full max-w-full p-1" />
+                                                    <button onClick={() => removeImage(i)} className="absolute top-0 right-0 bg-red-500 text-white w-6 h-6 rounded-bl flex items-center justify-center opacity-0 group-hover:opacity-100 transition">X</button>
+                                                </div>
+                                            ))}
+                                            <div className="w-24 h-24 border-2 border-dashed border-gray-400 rounded flex flex-col items-center justify-center cursor-pointer hover:bg-gray-100 transition" onClick={() => fileInputRef.current.click()}>
+                                                <Icon name="plus" className="text-gray-500 mb-1" />
+                                                <span className="text-xs text-gray-500">เพิ่มรูปภาพ</span>
+                                                <input type="file" ref={fileInputRef} onChange={handleImageUpload} className="hidden" accept="image/*" />
+                                            </div>
+                                        </div>
+
+                                        <InputGroup label="2.2.1 คำสัญญาณ (Signal Word)" field="signalWord" value={formData.signalWord} onChange={handleChange} type="select" options={['-- กรุณาเลือก --', 'อันตราย (Danger)', 'ระวัง (Warning)']} />
+                                        <div className="mt-4"><InputGroup label="2.2.2 ข้อความแสดงความอันตราย (Hazard Statements)" field="hazardStatements" value={formData.hazardStatements} onChange={handleChange} type="textarea" rows={4} /></div>
+                                        <div className="mt-4"><InputGroup label="2.2.3 ข้อควรระวัง (Precautionary Statements)" field="precautionaryStatements" value={formData.precautionaryStatements} onChange={handleChange} type="textarea" rows={4} /></div>
+                                    </div>
+
+                                    <InputGroup label="2.3 ข้อมูลอื่นๆ (Hazard)" field="others2" value={formData.others2} onChange={handleChange} type="textarea" />
+                                </div>
+
+                                {/* 3. Composition */}
+                                <SectionTitle number="3" title="องค์ประกอบและข้อมูลเกี่ยวกับส่วนผสม (Composition)" />
+                                <div className="grid grid-cols-1 gap-4 mb-6">
+                                    <InputGroup label="ระบุชื่อส่วนประกอบและความเข้มข้น" field="composition" value={formData.composition} onChange={handleChange} type="textarea" rows={6} placeholder="เช่น Methanol 90%, Water 10%" />
+                                </div>
+
+                                {/* 4. First Aid */}
+                                <SectionTitle number="4" title="มาตรการปฐมพยาบาล (First Aid Measures)" />
+                                <div className="space-y-4">
+                                    <InputGroup label="4.1 กรณีทางการหายใจ" field="firstAidInhalation" value={formData.firstAidInhalation} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="4.2 กรณีสัมผัสดวงตา" field="firstAidEye" value={formData.firstAidEye} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="4.3 กรณีทางผิวหนัง" field="firstAidSkin" value={formData.firstAidSkin} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="4.4 กรณีกลืนกิน" field="firstAidIngestion" value={formData.firstAidIngestion} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="4.5 ข้อมูลอื่นๆ" field="others4" value={formData.others4} onChange={handleChange} type="textarea" />
+                                </div>
+
+                                {/* 5. Fire Fighting */}
+                                <SectionTitle number="5" title="มาตรการผจญเพลิง (Fire Fighting Measures)" />
+                                <div className="space-y-4">
+                                    <InputGroup label="5.1 สารดับเพลิงที่เหมาะสม" field="extinguishMediaSuitable" value={formData.extinguishMediaSuitable} onChange={handleChange} />
+                                    <InputGroup label="5.2 สารดับเพลิงที่ไม่เหมาะสม" field="extinguishMediaUnsuitable" value={formData.extinguishMediaUnsuitable} onChange={handleChange} />
+                                    <InputGroup label="5.3 ความเป็นอันตรายเฉพาะจากสารเคมี" field="specificHazards" value={formData.specificHazards} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="5.4 อุปกรณ์พิเศษสำหรับนักผจญเพลิง" field="protectiveEquip" value={formData.protectiveEquip} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="5.5 ข้อมูลอื่นๆ" field="others5" value={formData.others5} onChange={handleChange} />
+                                </div>
+
+                                {/* 6. Accidental Release */}
+                                <SectionTitle number="6" title="มาตรการจัดการเมื่อมีการหก รั่วไหล (Accidental Release Measures)" />
+                                <div className="space-y-4">
+                                    <InputGroup label="6.1 ข้อควรระวังส่วนบุคคล อุปกรณ์ป้องกัน และขั้นตอนฉุกเฉิน" field="accidentalPersonalPrecautions" value={formData.accidentalPersonalPrecautions} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="6.2 วิธีการและวัสดุสำหรับกักเก็บและทำความสะอาด" field="accidentalCleanupMethods" value={formData.accidentalCleanupMethods} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="6.3 ข้อควรระวังด้านสิ่งแวดล้อม" field="accidentalEnvPrecautions" value={formData.accidentalEnvPrecautions} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="6.4 อื่นๆ" field="accidentalOthers" value={formData.accidentalOthers} onChange={handleChange} />
+                                </div>
+
+                                {/* 7. Handling and Storage */}
+                                <SectionTitle number="7" title="การขนส่ง เคลื่อนย้าย การใช้และการจัดเก็บ (Handling and Storage)" />
+                                <div className="space-y-4">
+                                    <InputGroup label="7.1 ข้อควรระวังและหลีกเลี่ยง (Handling)" field="handlingPrecautions" value={formData.handlingPrecautions} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="7.2 วิธีการจัดเก็บอย่างปลอดภัย (Storage)" field="storageConditions" value={formData.storageConditions} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="7.3 อื่นๆ" field="handlingOthers" value={formData.handlingOthers} onChange={handleChange} />
+                                </div>
+
+                                {/* 8. Exposure Controls */}
+                                <SectionTitle number="8" title="การควบคุมการรับสัมผัสและการป้องกันส่วนบุคคล (Exposure Controls)" />
+                                <div className="space-y-4">
+                                    <div className="bg-gray-50 p-4 rounded border">
+                                        <label className="block text-sm font-bold text-gray-700 mb-2">8.1 ค่าขีดจำกัดความเข้มข้นสารเคมีอันตราย (Exposure Limits)</label>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <InputGroup label="OSHA" field="exposureOSHA" value={formData.exposureOSHA} onChange={handleChange} />
+                                            <InputGroup label="NIOSH" field="exposureNIOSH" value={formData.exposureNIOSH} onChange={handleChange} />
+                                            <InputGroup label="ACGIH" field="exposureACGIH" value={formData.exposureACGIH} onChange={handleChange} />
+                                            <InputGroup label="กฎหมายไทย/อื่นๆ" field="exposureOtherLimits" value={formData.exposureOtherLimits} onChange={handleChange} />
+                                        </div>
+                                    </div>
+                                    <InputGroup label="8.2 การควบคุมทางวิศวกรรมที่เหมาะสม" field="engineeringControls" value={formData.engineeringControls} onChange={handleChange} type="textarea" />
+                                    <div className="bg-gray-50 p-4 rounded border">
+                                        <label className="block text-sm font-bold text-gray-700 mb-2">8.3 อุปกรณ์ป้องกันอันตรายส่วนบุคคล (PPE)</label>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <InputGroup label="ระบบทางเดินหายใจ" field="ppeRespiratory" value={formData.ppeRespiratory} onChange={handleChange} />
+                                            <InputGroup label="ดวงตา" field="ppeEye" value={formData.ppeEye} onChange={handleChange} />
+                                            <div className="col-span-2"><InputGroup label="ผิวหนัง/ร่างกาย" field="ppeSkin" value={formData.ppeSkin} onChange={handleChange} /></div>
+                                        </div>
+                                    </div>
+                                    <InputGroup label="8.4 อื่นๆ" field="ppeOthers" value={formData.ppeOthers} onChange={handleChange} />
+                                </div>
+
+                                {/* 9. Physical and Chemical Properties */}
+                                <SectionTitle number="9" title="คุณสมบัติทางกายภาพและทางเคมี (Properties)" />
+                                <div className="grid grid-cols-2 gap-4 mb-6">
+                                    <InputGroup label="9.1 ลักษณะทั่วไป" field="phyAppearance" value={formData.phyAppearance} onChange={handleChange} />
+                                    <InputGroup label="9.2 กลิ่น" field="phyOdor" value={formData.phyOdor} onChange={handleChange} />
+                                    <InputGroup label="9.3 pH" field="phyPH" value={formData.phyPH} onChange={handleChange} />
+                                    <InputGroup label="9.4 จุดหลอมเหลว" field="phyMeltingPoint" value={formData.phyMeltingPoint} onChange={handleChange} />
+                                    <InputGroup label="9.5 จุดเดือด" field="phyBoilingPoint" value={formData.phyBoilingPoint} onChange={handleChange} />
+                                    <InputGroup label="9.6 จุดวาบไฟ" field="phyFlashPoint" value={formData.phyFlashPoint} onChange={handleChange} />
+                                    <InputGroup label="9.7 อัตราการระเหย" field="phyEvaporationRate" value={formData.phyEvaporationRate} onChange={handleChange} />
+                                    <InputGroup label="9.8 ความไวไฟ" field="phyFlammability" value={formData.phyFlammability} onChange={handleChange} />
+                                    <InputGroup label="9.10 ขีดจำกัดระเบิด" field="phyExplosiveLimits" value={formData.phyExplosiveLimits} onChange={handleChange} />
+                                    <InputGroup label="9.11 ความดันไอ" field="phyVaporPressure" value={formData.phyVaporPressure} onChange={handleChange} />
+                                    <InputGroup label="9.12 ความหนาแน่นไอ" field="phyVaporDensity" value={formData.phyVaporDensity} onChange={handleChange} />
+                                    <InputGroup label="9.13 ความหนาแน่น" field="phyRelativeDensity" value={formData.phyRelativeDensity} onChange={handleChange} />
+                                    <InputGroup label="9.14 ความถ่วงจำเพาะ" field="phySpecificGravity" value={formData.phySpecificGravity} onChange={handleChange} />
+                                    <InputGroup label="9.15 การละลายน้ำ" field="phySolubility" value={formData.phySolubility} onChange={handleChange} />
+                                    <InputGroup label="9.16 อุณหภูมิละลาย" field="phySolubilityTemp" value={formData.phySolubilityTemp} onChange={handleChange} />
+                                    <InputGroup label="9.17 มวลโมเลกุล" field="phyMolecularWeight" value={formData.phyMolecularWeight} onChange={handleChange} />
+                                    <div className="col-span-2"><InputGroup label="9.18 อื่นๆ" field="phyOthers" value={formData.phyOthers} onChange={handleChange} /></div>
+                                </div>
+
+                                {/* 10. Stability */}
+                                <SectionTitle number="10" title="ความเสถียรและการไวต่อปฏิกิริยา (Stability)" />
+                                <div className="space-y-4">
+                                    <InputGroup label="10.1 ความเสถียรทางเคมี" field="stabilityChemical" value={formData.stabilityChemical} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="10.2 สิ่งที่เข้ากันไม่ได้ (Incompatible)" field="stabilityIncompatible" value={formData.stabilityIncompatible} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="10.3 วัตถุอื่นที่ควรหลีกเลี่ยง" field="stabilityAvoidMaterials" value={formData.stabilityAvoidMaterials} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="10.4 สภาวะที่ควรหลีกเลี่ยง" field="stabilityConditions" value={formData.stabilityConditions} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="10.5 สารเคมีอันตรายหากสลายตัว" field="stabilityDecomposition" value={formData.stabilityDecomposition} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="10.6 อื่นๆ" field="stabilityOthers" value={formData.stabilityOthers} onChange={handleChange} />
+                                </div>
+
+                                {/* 11. Toxicological */}
+                                <SectionTitle number="11" title="ข้อมูลด้านพิษวิทยา (Toxicological)" />
+                                <div className="space-y-4">
+                                    <div className="bg-gray-50 p-4 rounded border">
+                                        <label className="block text-sm font-bold text-gray-700 mb-2">11.1 ค่าความเป็นพิษเฉียบพลัน (LD50/LC50)</label>
+                                        <div className="grid grid-cols-3 gap-4">
+                                            <InputGroup label="ทางปาก (mg/kg)" field="toxOral" value={formData.toxOral} onChange={handleChange} />
+                                            <InputGroup label="ทางผิวหนัง (mg/kg)" field="toxDermal" value={formData.toxDermal} onChange={handleChange} />
+                                            <InputGroup label="ทางสูดดม (mg/l)" field="toxInhalation" value={formData.toxInhalation} onChange={handleChange} />
+                                        </div>
+                                    </div>
+                                    <InputGroup label="11.2 ความเป็นพิษ (การสูดดม/ผิวหนัง)" field="toxToxicityDesc" value={formData.toxToxicityDesc} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="11.3 สารก่อมะเร็ง/กลายพันธุ์" field="toxCarcinogen" value={formData.toxCarcinogen} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="11.4 อื่นๆ" field="toxOthers" value={formData.toxOthers} onChange={handleChange} />
+                                </div>
+
+                                {/* 12. Ecological */}
+                                <SectionTitle number="12" title="ข้อมูลผลกระทบต่อระบบนิเวศน์ (Ecological)" />
+                                <div className="space-y-4">
+                                    <InputGroup label="12.1 ความเป็นพิษต่อระบบนิเวศน์" field="ecoToxicity" value={formData.ecoToxicity} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="12.2 การตกค้างยาวนาน" field="ecoPersistence" value={formData.ecoPersistence} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="12.3 ผลกระทบอื่นๆ" field="ecoOthers" value={formData.ecoOthers} onChange={handleChange} />
+                                </div>
+
+                                {/* 13. Disposal */}
+                                <SectionTitle number="13" title="ข้อพิจารณาในการกำจัด (Disposal)" />
+                                <div className="grid grid-cols-1 gap-4 mb-6">
+                                    <InputGroup label="วิธีการกำจัด (Waste Disposal Methods)" field="disposalMethods" value={formData.disposalMethods} onChange={handleChange} type="textarea" rows={4} />
+                                </div>
+
+                                {/* 14. Transportation */}
+                                <SectionTitle number="14" title="ข้อมูลเกี่ยวกับการขนส่ง (Transportation)" />
+                                <div className="grid grid-cols-2 gap-4 mb-6">
+                                    <InputGroup label="14.1 หมายเลข UN" field="transportUN" value={formData.transportUN} onChange={handleChange} />
+                                    <InputGroup label="14.2 Shipping Name" field="transportName" value={formData.transportName} onChange={handleChange} />
+                                    <InputGroup label="14.3 Class" field="transportClass" value={formData.transportClass} onChange={handleChange} />
+                                    <InputGroup label="14.4 Packing Group" field="transportPG" value={formData.transportPG} onChange={handleChange} />
+                                    <div className="col-span-2"><InputGroup label="14.5 การขนส่งภาชนะขนาดใหญ่" field="transportBulk" value={formData.transportBulk} onChange={handleChange} /></div>
+                                    <div className="col-span-2"><InputGroup label="14.6 อื่นๆ" field="transportOthers" value={formData.transportOthers} onChange={handleChange} /></div>
+                                </div>
+
+                                {/* 15. Regulatory */}
+                                <SectionTitle number="15" title="ข้อมูลเกี่ยวกับกฎระเบียบ (Regulatory)" />
+                                <div className="grid grid-cols-1 gap-4 mb-6">
+                                    <InputGroup label="15.1 กระทรวงแรงงาน" field="regLabor" value={formData.regLabor} onChange={handleChange} />
+                                    <InputGroup label="15.2 กระทรวงอุตสาหกรรม" field="regIndustry" value={formData.regIndustry} onChange={handleChange} />
+                                    <InputGroup label="15.3 กระทรวงสาธารณสุข" field="regHealth" value={formData.regHealth} onChange={handleChange} />
+                                    <InputGroup label="15.4 กระทรวงทรัพยากรฯ" field="regEnv" value={formData.regEnv} onChange={handleChange} />
+                                    <InputGroup label="15.5 กระทรวงคมนาคม" field="regTransport" value={formData.regTransport} onChange={handleChange} />
+                                    <InputGroup label="15.6 อื่นๆ" field="regOthers" value={formData.regOthers} onChange={handleChange} />
+                                </div>
+
+                                {/* 16. NFPA & Other */}
+                                <SectionTitle number="16" title="ข้อมูลอื่นๆ (Other Information)" />
+                                <div className="grid grid-cols-2 gap-6 mb-6">
+                                    <div className="col-span-2 md:col-span-1">
+                                        <NFPAInput formData={formData} handleChange={handleChange} />
+                                    </div>
+                                    <div className="col-span-2 md:col-span-1 space-y-4">
+                                        <InputGroup label="16.2 แหล่งข้อมูล/เอกสารอ้างอิง" field="otherSources" value={formData.otherSources} onChange={handleChange} type="textarea" rows={6} />
+                                        <InputGroup label="16.3 อื่นๆ" field="otherRemarks" value={formData.otherRemarks} onChange={handleChange} type="textarea" rows={4} />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* PREVIEW */}
+                        <div className={activeTab === 'preview' ? 'block' : 'hidden print:block'}>
+                            {activeTab === 'preview' && (
+                                <div className="max-w-[220mm] mx-auto print-hidden mb-6 flex justify-between items-center bg-white p-4 rounded-lg shadow border border-blue-100">
+                                    <h3 className="font-bold text-gray-800">ตัวอย่างเอกสาร</h3>
+                                    <div className="flex gap-2">
+                                        <button onClick={() => handlePrint('full')} className="bg-blue-600 text-white px-4 py-2 rounded flex items-center gap-2 hover:bg-blue-700 shadow"><Icon name="file-down" /> พิมพ์เต็ม (1-16)</button>
+                                        <button onClick={() => handlePrint('partial')} className="bg-blue-800 text-white px-4 py-2 rounded flex items-center gap-2 hover:bg-blue-900 shadow"><Icon name="paperclip" /> พิมพ์แนบ (4-16)</button>
+                                    </div>
+                                </div>
+                            )}
+                            <div className="shadow-2xl overflow-hidden bg-white max-w-[220mm] mx-auto">
+                                <PrintView formData={formData} printMode={printMode} />
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            );
+        };
+
+        // Render React App
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

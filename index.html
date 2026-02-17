@@ -134,6 +134,7 @@
                                             <td className="font-bold align-top">สูตรเคมี:</td><td className="align-top">{formData.formula}</td>
                                         </tr>
                                         <tr><td className="font-bold align-top py-1">CAS No.:</td><td colSpan="3" className="align-top">{formData.casNo}</td></tr>
+                                        <tr><td className="font-bold align-top py-1">UN No.:</td><td colSpan="3" className="align-top">{formData.transportUN}</td></tr>
                                         <tr><td colSpan="4" className="h-2"></td></tr>
                                         <tr>
                                             <td className="font-bold align-top py-1">1.2 ผู้ผลิต:</td>
@@ -272,14 +273,14 @@
                         <div><span className="font-bold">9.4 จุดหลอมเหลว:</span><br/>{formData.phyMeltingPoint}</div>
                         <div><span className="font-bold">9.5 จุดเดือด:</span><br/>{formData.phyBoilingPoint}</div>
                         <div><span className="font-bold">9.6 จุดวาบไฟ:</span><br/>{formData.phyFlashPoint}</div>
-                        <div><span className="font-bold">9.7 ระเหย:</span><br/>{formData.phyEvaporationRate}</div>
-                        <div><span className="font-bold">9.8 ไวไฟ:</span><br/>{formData.phyFlammability}</div>
-                        <div><span className="font-bold">9.10 ขีดจำกัด:</span><br/>{formData.phyExplosiveLimits}</div>
+                        <div><span className="font-bold">9.7 อัตราการระเหย:</span><br/>{formData.phyEvaporationRate}</div>
+                        <div><span className="font-bold">9.8 การลุกติดไฟ:</span><br/>{formData.phyFlammability}</div>
+                        <div><span className="font-bold">9.10 ขีดจำกัดระเบิด:</span><br/>{formData.phyExplosiveLimits}</div>
                         <div><span className="font-bold">9.11 ความดันไอ:</span><br/>{formData.phyVaporPressure}</div>
                         <div><span className="font-bold">9.12 ความหนาแน่นไอ:</span><br/>{formData.phyVaporDensity}</div>
                         <div><span className="font-bold">9.13 ความหนาแน่น:</span><br/>{formData.phyRelativeDensity}</div>
                         <div><span className="font-bold">9.14 ความถ่วงจำเพาะ:</span><br/>{formData.phySpecificGravity}</div>
-                        <div><span className="font-bold">9.15 ละลายน้ำ:</span><br/>{formData.phySolubility}</div>
+                        <div><span className="font-bold">9.15 การละลายได้:</span><br/>{formData.phySolubility}</div>
                         <div><span className="font-bold">9.16 อุณหภูมิละลาย:</span><br/>{formData.phySolubilityTemp}</div>
                         <div><span className="font-bold">9.17 มวลโมเลกุล:</span><br/>{formData.phyMolecularWeight}</div>
                         <div className="col-span-2 md:col-span-4 border-t border-dotted mt-1 pt-1"><span className="font-bold">9.18 อื่นๆ:</span> {formData.phyOthers}</div>
@@ -290,11 +291,12 @@
                 <div className="mb-6 break-inside-avoid">
                     <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">10. ความเสถียรและการไวต่อปฏิกิริยา</h2>
                     <div className="border border-black p-4 space-y-2">
-                        <p><span className="font-bold">10.1 ความเสถียร:</span> <span className="whitespace-pre-wrap">{formData.stabilityChemical}</span></p>
-                        <p><span className="font-bold">10.2 เข้ากันไม่ได้:</span> <span className="whitespace-pre-wrap">{formData.stabilityIncompatible}</span></p>
-                        <p><span className="font-bold">10.3 สภาวะที่ต้องหลีกเลี่ยง:</span> <span className="whitespace-pre-wrap">{formData.stabilityConditions}</span></p>
-                        <p><span className="font-bold">10.4 การสลายตัว:</span> <span className="whitespace-pre-wrap">{formData.stabilityDecomposition}</span></p>
-                        <p><span className="font-bold">10.5 อื่นๆ:</span> {formData.stabilityOthers}</p>
+                        <p><span className="font-bold">10.1 ความเสถียรทางเคมี:</span> <span className="whitespace-pre-wrap">{formData.stabilityChemical}</span></p>
+                        <p><span className="font-bold">10.2 สิ่งที่เข้ากันไม่ได้:</span> <span className="whitespace-pre-wrap">{formData.stabilityIncompatible}</span></p>
+                        <p><span className="font-bold">10.3 วัตถุที่ควรหลีกเลี่ยง:</span> <span className="whitespace-pre-wrap">{formData.stabilityAvoidMaterials}</span></p>
+                        <p><span className="font-bold">10.4 สภาวะที่ควรหลีกเลี่ยง:</span> <span className="whitespace-pre-wrap">{formData.stabilityConditions}</span></p>
+                        <p><span className="font-bold">10.5 สารอันตรายเมื่อสลายตัว:</span> <span className="whitespace-pre-wrap">{formData.stabilityDecomposition}</span></p>
+                        <p><span className="font-bold">10.6 อื่นๆ:</span> {formData.stabilityOthers}</p>
                     </div>
                 </div>
 
@@ -302,9 +304,9 @@
                 <div className="mb-6 break-inside-avoid">
                     <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">11. ข้อมูลด้านพิษวิทยา</h2>
                     <div className="border border-black p-4 space-y-2">
-                        <p><span className="font-bold">11.1 LD50/LC50:</span> ปาก: {formData.toxOral} | ผิว: {formData.toxDermal} | สูดดม: {formData.toxInhalation}</p>
-                        <p><span className="font-bold">11.2 ความเป็นพิษ:</span> <span className="whitespace-pre-wrap">{formData.toxToxicityDesc}</span></p>
-                        <p><span className="font-bold">11.3 ก่อมะเร็ง:</span> <span className="whitespace-pre-wrap">{formData.toxCarcinogen}</span></p>
+                        <p><span className="font-bold">11.1 LD50/LC50:</span> ทางปาก: {formData.toxOral} | ทางผิวหนัง: {formData.toxDermal} | ทางสูดดม: {formData.toxInhalation}</p>
+                        <p><span className="font-bold">11.2 ความเป็นพิษ (สูดดม/ผิวหนัง):</span> <span className="whitespace-pre-wrap">{formData.toxToxicityDesc}</span></p>
+                        <p><span className="font-bold">11.3 สารก่อมะเร็ง/กลายพันธุ์:</span> <span className="whitespace-pre-wrap">{formData.toxCarcinogen}</span></p>
                         <p><span className="font-bold">11.4 อื่นๆ:</span> {formData.toxOthers}</p>
                     </div>
                 </div>
@@ -313,9 +315,9 @@
                 <div className="mb-6 break-inside-avoid">
                     <h2 className="text-base font-bold bg-gray-200 p-2 border border-black border-b-0">12. ข้อมูลผลกระทบต่อระบบนิเวศน์</h2>
                     <div className="border border-black p-4 space-y-2">
-                        <p><span className="font-bold">12.1 พิษต่อนิเวศน์:</span> <span className="whitespace-pre-wrap">{formData.ecoToxicity}</span></p>
-                        <p><span className="font-bold">12.2 การตกค้าง:</span> <span className="whitespace-pre-wrap">{formData.ecoPersistence}</span></p>
-                        <p><span className="font-bold">12.3 อื่นๆ:</span> {formData.ecoOthers}</p>
+                        <p><span className="font-bold">12.1 ความเป็นพิษต่อระบบนิเวศน์:</span> <span className="whitespace-pre-wrap">{formData.ecoToxicity}</span></p>
+                        <p><span className="font-bold">12.2 การตกค้างยาวนาน:</span> <span className="whitespace-pre-wrap">{formData.ecoPersistence}</span></p>
+                        <p><span className="font-bold">12.3 ผลกระทบอื่นๆ:</span> {formData.ecoOthers}</p>
                     </div>
                 </div>
 
@@ -331,8 +333,8 @@
                     <div className="border border-black p-4 grid grid-cols-2 gap-4">
                         <div><span className="font-bold">14.1 UN No.:</span> {formData.transportUN}</div>
                         <div><span className="font-bold">14.2 ชื่อในการขนส่ง:</span> {formData.transportName}</div>
-                        <div><span className="font-bold">14.3 Class:</span> {formData.transportClass}</div>
-                        <div><span className="font-bold">14.4 Packing Group:</span> {formData.transportPG}</div>
+                        <div><span className="font-bold">14.3 ประเภทอันตราย:</span> {formData.transportClass}</div>
+                        <div><span className="font-bold">14.4 กลุ่มการบรรจุ:</span> {formData.transportPG}</div>
                         <div className="col-span-2"><span className="font-bold">14.5 ภาชนะขนาดใหญ่:</span> {formData.transportBulk}</div>
                         <div className="col-span-2"><span className="font-bold">14.6 อื่นๆ:</span> {formData.transportOthers}</div>
                     </div>
@@ -499,6 +501,7 @@
                                 <input type="file" ref={importFileRef} onChange={handleImport} accept=".json" className="hidden" />
                                 <button onClick={() => importFileRef.current.click()} className="bg-indigo-600 text-white px-3 py-2 rounded flex items-center gap-1 hover:bg-indigo-700 shadow"><Icon name="upload" /> นำเข้า (JSON)</button>
                                 <button onClick={handleExportJSON} className="bg-orange-600 text-white px-3 py-2 rounded flex items-center gap-1 hover:bg-orange-700 shadow"><Icon name="download" /> สำรองข้อมูล (JSON)</button>
+                                
                                 <div className="flex rounded shadow overflow-hidden">
                                     <button onClick={() => handlePrint('full')} className="bg-blue-600 text-white px-3 py-2 flex items-center gap-1 hover:bg-blue-700 border-r border-blue-400 text-sm"><Icon name="file-down" size={16} /> พิมพ์เต็ม (1-16)</button>
                                     <button onClick={() => handlePrint('partial')} className="bg-blue-700 text-white px-3 py-2 flex items-center gap-1 hover:bg-blue-800 text-sm"><Icon name="paperclip" size={16} /> พิมพ์แนบ (4-16)</button>
@@ -524,6 +527,9 @@
                                     <InputGroup label="สูตรเคมี" field="formula" value={formData.formula} onChange={handleChange} />
                                     <div className="col-span-2">
                                         <InputGroup label="CAS No." field="casNo" value={formData.casNo} onChange={handleChange} />
+                                    </div>
+                                    <div className="col-span-2">
+                                        <InputGroup label="UN No." field="transportUN" value={formData.transportUN} onChange={handleChange} />
                                     </div>
                                 </div>
 
@@ -640,8 +646,8 @@
                                 {/* 7. Handling and Storage */}
                                 <SectionTitle number="7" title="การขนส่ง เคลื่อนย้าย การใช้และการจัดเก็บ (Handling and Storage)" />
                                 <div className="space-y-4">
-                                    <InputGroup label="7.1 ข้อควรระวังและหลีกเลี่ยง (Handling)" field="handlingPrecautions" value={formData.handlingPrecautions} onChange={handleChange} type="textarea" />
-                                    <InputGroup label="7.2 วิธีการจัดเก็บอย่างปลอดภัย (Storage)" field="storageConditions" value={formData.storageConditions} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="7.1 ข้อควรระวังและหลีกเลี่ยง" field="handlingPrecautions" value={formData.handlingPrecautions} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="7.2 วิธีการจัดเก็บอย่างปลอดภัย" field="storageConditions" value={formData.storageConditions} onChange={handleChange} type="textarea" />
                                     <InputGroup label="7.3 อื่นๆ" field="handlingOthers" value={formData.handlingOthers} onChange={handleChange} />
                                 </div>
 
@@ -649,12 +655,12 @@
                                 <SectionTitle number="8" title="การควบคุมการรับสัมผัสและการป้องกันส่วนบุคคล (Exposure Controls)" />
                                 <div className="space-y-4">
                                     <div className="bg-gray-50 p-4 rounded border">
-                                        <label className="block text-sm font-bold text-gray-700 mb-2">8.1 ค่าขีดจำกัดความเข้มข้นสารเคมีอันตราย (Exposure Limits)</label>
+                                        <label className="block text-sm font-bold text-gray-700 mb-2">8.1 ค่าขีดจำกัดความเข้มข้นสารเคมีอันตราย (TLV)</label>
                                         <div className="grid grid-cols-2 gap-4">
                                             <InputGroup label="OSHA" field="exposureOSHA" value={formData.exposureOSHA} onChange={handleChange} />
                                             <InputGroup label="NIOSH" field="exposureNIOSH" value={formData.exposureNIOSH} onChange={handleChange} />
                                             <InputGroup label="ACGIH" field="exposureACGIH" value={formData.exposureACGIH} onChange={handleChange} />
-                                            <InputGroup label="กฎหมายไทย/อื่นๆ" field="exposureOtherLimits" value={formData.exposureOtherLimits} onChange={handleChange} />
+                                            <InputGroup label="อื่นๆ" field="exposureOtherLimits" value={formData.exposureOtherLimits} onChange={handleChange} />
                                         </div>
                                     </div>
                                     <InputGroup label="8.2 การควบคุมทางวิศวกรรมที่เหมาะสม" field="engineeringControls" value={formData.engineeringControls} onChange={handleChange} type="textarea" />
@@ -671,7 +677,7 @@
 
                                 {/* 9. Physical and Chemical Properties */}
                                 <SectionTitle number="9" title="คุณสมบัติทางกายภาพและทางเคมี (Properties)" />
-                                <div className="grid grid-cols-2 gap-4 mb-6">
+                                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                                     <InputGroup label="9.1 ลักษณะทั่วไป" field="phyAppearance" value={formData.phyAppearance} onChange={handleChange} />
                                     <InputGroup label="9.2 กลิ่น" field="phyOdor" value={formData.phyOdor} onChange={handleChange} />
                                     <InputGroup label="9.3 pH" field="phyPH" value={formData.phyPH} onChange={handleChange} />
@@ -679,31 +685,33 @@
                                     <InputGroup label="9.5 จุดเดือด" field="phyBoilingPoint" value={formData.phyBoilingPoint} onChange={handleChange} />
                                     <InputGroup label="9.6 จุดวาบไฟ" field="phyFlashPoint" value={formData.phyFlashPoint} onChange={handleChange} />
                                     <InputGroup label="9.7 อัตราการระเหย" field="phyEvaporationRate" value={formData.phyEvaporationRate} onChange={handleChange} />
-                                    <InputGroup label="9.8 ความไวไฟ" field="phyFlammability" value={formData.phyFlammability} onChange={handleChange} />
-                                    <InputGroup label="9.10 ขีดจำกัดระเบิด" field="phyExplosiveLimits" value={formData.phyExplosiveLimits} onChange={handleChange} />
+                                    <InputGroup label="9.8 ความสามารถในการลุกติดไฟ" field="phyFlammability" value={formData.phyFlammability} onChange={handleChange} />
+                                    <InputGroup label="9.10 ค่าขีดจำกัดสูงสุด/ต่ำสุด" field="phyExplosiveLimits" value={formData.phyExplosiveLimits} onChange={handleChange} />
                                     <InputGroup label="9.11 ความดันไอ" field="phyVaporPressure" value={formData.phyVaporPressure} onChange={handleChange} />
                                     <InputGroup label="9.12 ความหนาแน่นไอ" field="phyVaporDensity" value={formData.phyVaporDensity} onChange={handleChange} />
                                     <InputGroup label="9.13 ความหนาแน่น" field="phyRelativeDensity" value={formData.phyRelativeDensity} onChange={handleChange} />
                                     <InputGroup label="9.14 ความถ่วงจำเพาะ" field="phySpecificGravity" value={formData.phySpecificGravity} onChange={handleChange} />
-                                    <InputGroup label="9.15 การละลายน้ำ" field="phySolubility" value={formData.phySolubility} onChange={handleChange} />
-                                    <InputGroup label="9.16 อุณหภูมิละลาย" field="phySolubilityTemp" value={formData.phySolubilityTemp} onChange={handleChange} />
+                                    <InputGroup label="9.15 ความสามารถในการละลายได้" field="phySolubility" value={formData.phySolubility} onChange={handleChange} />
+                                    <InputGroup label="9.16 อุณหภูมิในการละลายได้" field="phySolubilityTemp" value={formData.phySolubilityTemp} onChange={handleChange} />
                                     <InputGroup label="9.17 มวลโมเลกุล" field="phyMolecularWeight" value={formData.phyMolecularWeight} onChange={handleChange} />
-                                    <div className="col-span-2"><InputGroup label="9.18 อื่นๆ" field="phyOthers" value={formData.phyOthers} onChange={handleChange} /></div>
+                                    <div className="col-span-2 lg:col-span-4">
+                                        <InputGroup label="9.18 อื่นๆ" field="phyOthers" value={formData.phyOthers} onChange={handleChange} />
+                                    </div>
                                 </div>
 
                                 {/* 10. Stability */}
-                                <SectionTitle number="10" title="ความเสถียรและการไวต่อปฏิกิริยา (Stability)" />
+                                <SectionTitle number="10" title="ความเสถียร และการไวต่อปฏิกิริยา (Stability)" />
                                 <div className="space-y-4">
                                     <InputGroup label="10.1 ความเสถียรทางเคมี" field="stabilityChemical" value={formData.stabilityChemical} onChange={handleChange} type="textarea" />
-                                    <InputGroup label="10.2 สิ่งที่เข้ากันไม่ได้ (Incompatible)" field="stabilityIncompatible" value={formData.stabilityIncompatible} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="10.2 สิ่งที่เข้ากันไม่ได้" field="stabilityIncompatible" value={formData.stabilityIncompatible} onChange={handleChange} type="textarea" />
                                     <InputGroup label="10.3 วัตถุอื่นที่ควรหลีกเลี่ยง" field="stabilityAvoidMaterials" value={formData.stabilityAvoidMaterials} onChange={handleChange} type="textarea" />
                                     <InputGroup label="10.4 สภาวะที่ควรหลีกเลี่ยง" field="stabilityConditions" value={formData.stabilityConditions} onChange={handleChange} type="textarea" />
-                                    <InputGroup label="10.5 สารเคมีอันตรายหากสลายตัว" field="stabilityDecomposition" value={formData.stabilityDecomposition} onChange={handleChange} type="textarea" />
+                                    <InputGroup label="10.5 สารเคมีอันตรายหากเกิดการสลายตัว" field="stabilityDecomposition" value={formData.stabilityDecomposition} onChange={handleChange} type="textarea" />
                                     <InputGroup label="10.6 อื่นๆ" field="stabilityOthers" value={formData.stabilityOthers} onChange={handleChange} />
                                 </div>
 
                                 {/* 11. Toxicological */}
-                                <SectionTitle number="11" title="ข้อมูลด้านพิษวิทยา (Toxicological)" />
+                                <SectionTitle number="11" title="ข้อมูลด้านพิษวิทยา (Toxicological Information)" />
                                 <div className="space-y-4">
                                     <div className="bg-gray-50 p-4 rounded border">
                                         <label className="block text-sm font-bold text-gray-700 mb-2">11.1 ค่าความเป็นพิษเฉียบพลัน (LD50/LC50)</label>
@@ -719,7 +727,7 @@
                                 </div>
 
                                 {/* 12. Ecological */}
-                                <SectionTitle number="12" title="ข้อมูลผลกระทบต่อระบบนิเวศน์ (Ecological)" />
+                                <SectionTitle number="12" title="ข้อมูลผลกระทบต่อระบบนิเวศน์ (Ecological Information)" />
                                 <div className="space-y-4">
                                     <InputGroup label="12.1 ความเป็นพิษต่อระบบนิเวศน์" field="ecoToxicity" value={formData.ecoToxicity} onChange={handleChange} type="textarea" />
                                     <InputGroup label="12.2 การตกค้างยาวนาน" field="ecoPersistence" value={formData.ecoPersistence} onChange={handleChange} type="textarea" />
@@ -729,14 +737,14 @@
                                 {/* 13. Disposal */}
                                 <SectionTitle number="13" title="ข้อพิจารณาในการกำจัด (Disposal)" />
                                 <div className="grid grid-cols-1 gap-4 mb-6">
-                                    <InputGroup label="วิธีการกำจัด (Waste Disposal Methods)" field="disposalMethods" value={formData.disposalMethods} onChange={handleChange} type="textarea" rows={4} />
+                                    <InputGroup label="วิธีการกำจัด" field="disposalMethods" value={formData.disposalMethods} onChange={handleChange} type="textarea" rows={4} />
                                 </div>
 
                                 {/* 14. Transportation */}
                                 <SectionTitle number="14" title="ข้อมูลเกี่ยวกับการขนส่ง (Transportation)" />
                                 <div className="grid grid-cols-2 gap-4 mb-6">
                                     <InputGroup label="14.1 หมายเลข UN" field="transportUN" value={formData.transportUN} onChange={handleChange} />
-                                    <InputGroup label="14.2 Shipping Name" field="transportName" value={formData.transportName} onChange={handleChange} />
+                                    <InputGroup label="14.2 ชื่อในการขนส่ง" field="transportName" value={formData.transportName} onChange={handleChange} />
                                     <InputGroup label="14.3 Class" field="transportClass" value={formData.transportClass} onChange={handleChange} />
                                     <InputGroup label="14.4 Packing Group" field="transportPG" value={formData.transportPG} onChange={handleChange} />
                                     <div className="col-span-2"><InputGroup label="14.5 การขนส่งภาชนะขนาดใหญ่" field="transportBulk" value={formData.transportBulk} onChange={handleChange} /></div>
